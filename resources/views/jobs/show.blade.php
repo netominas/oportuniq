@@ -75,7 +75,7 @@
                 @endif
             @endforeach
 
-            @if (! empty($job->requirements))
+            @if (! empty($job->requirements) && ! str_contains($content['html'], 'id="requisitos'))
                 <h2 id="requisitos">Requisitos da vaga</h2>
                 <ul>
                     @foreach ($job->requirements as $item)
@@ -84,7 +84,7 @@
                 </ul>
             @endif
 
-            @if (! empty($job->benefits))
+            @if (! empty($job->benefits) && ! str_contains($content['html'], 'id="beneficios'))
                 <h2 id="beneficios">Benefícios oferecidos</h2>
                 <ul>
                     @foreach ($job->benefits as $item)
