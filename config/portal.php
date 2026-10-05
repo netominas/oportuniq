@@ -19,7 +19,7 @@ return [
     // Redação automática (Claude API)
     'anthropic_key' => env('ANTHROPIC_API_KEY'),
     'auto_write' => (bool) env('AUTO_WRITE', false),
-    'articles_per_hour' => (int) env('ARTICLES_PER_HOUR', 1),
+    'write_hours' => env('WRITE_HOURS', '8,11,14,17,20'), // 5 artigos por dia
 
     'gtm_id' => env('GTM_ID'),
     'ga4_id' => env('GA4_ID'),
