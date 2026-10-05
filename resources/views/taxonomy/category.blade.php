@@ -10,10 +10,12 @@
         @endif
     </header>
 
+    @include('partials.salary-filter')
+
     <x-ad position="top" />
 
     @if ($jobs->isEmpty())
-        <p class="empty">Ainda não há vagas publicadas nesta área. Veja <a href="{{ route('jobs.index') }}">todas as vagas home office</a>.</p>
+        <p class="empty">Nenhuma vaga encontrada{{ request('salario') ? ' com esse filtro' : ' nesta área' }}. Veja <a href="{{ route('jobs.index') }}">todas as vagas home office</a>.</p>
     @else
         <div class="job-list">
             @foreach ($jobs as $job)

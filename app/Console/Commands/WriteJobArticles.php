@@ -7,8 +7,8 @@ use App\Models\Company;
 use App\Models\JobLead;
 use App\Models\JobPost;
 use App\Services\ArticleWriter;
+use App\Services\GupyJobPage;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -24,7 +24,10 @@ class WriteJobArticles extends Command
 
     protected $description = 'Escreve e publica artigos a partir da fila de vagas coletadas';
 
-    public function handle(ArticleWriter $writer): int
+    // Vagas cujo texto cita salário/remuneração/bolsa seguido de um valor em reais
+    private const SALARY_REGEX = '(?i)(sal[aá]rio|remunera|bolsa)[^.]{0,80}R[$]';
+
+    public function handle(ArticleWriter $writer, GupyJobPage $gupy): int
     {
         $leads = $this->pickLeads();
         if ($leads->isEmpty()) {
@@ -36,7 +39,8 @@ class WriteJobArticles extends Command
         foreach ($leads as $lead) {
             $this->line("→ #{$lead->id} {$lead->title} ({$lead->company})");
 
-            if (! $this->applyLinkWorks($lead->apply_url)) {
+            $page = $gupy->fetch($lead->apply_url);
+            if (! $page['online']) {
                 $lead->update(['status' => 'skipped', 'note' => 'link oficial indisponível']);
                 $this->warn('  link oficial fora do ar, pulando');
 
@@ -44,7 +48,7 @@ class WriteJobArticles extends Command
             }
 
             try {
-                ['data' => $data, 'usage' => $usage] = $writer->write($lead);
+                ['data' => $data, 'usage' => $usage] = $writer->write($lead, $page['steps']);
             } catch (\Throwable $e) {
                 $lead->update(['status' => 'failed', 'note' => Str::limit($e->getMessage(), 250)]);
                 Log::warning('vagas:escrever falhou', ['lead' => $lead->id, 'erro' => $e->getMessage()]);
@@ -77,9 +81,10 @@ class WriteJobArticles extends Command
             return JobLead::whereKey($id)->get();
         }
 
-        // Mais recentes primeiro, no máximo uma vaga por empresa em cada execução
+        // Vagas com salário divulgado primeiro, depois as mais recentes; uma por empresa por execução
         return JobLead::where('status', 'new')
             ->where(fn ($q) => $q->whereNull('deadline')->orWhereDate('deadline', '>=', today()->addDays(3)))
+            ->orderByRaw('(description REGEXP ?) DESC', [self::SALARY_REGEX])
             ->latest('source_published_at')
             ->limit(200)
             ->get()
@@ -87,21 +92,11 @@ class WriteJobArticles extends Command
             ->take((int) $this->option('limite'));
     }
 
-    private function applyLinkWorks(string $url): bool
-    {
-        try {
-            $status = Http::timeout(15)->withHeaders(['User-Agent' => 'Mozilla/5.0'])->get($url)->status();
-        } catch (\Throwable) {
-            return true; // Falha de rede não prova que a vaga encerrou
-        }
-
-        return ! in_array($status, [404, 410], true);
-    }
-
     private function publish(JobLead $lead, array $data): JobPost
     {
-        $company = Company::firstOrNew(['slug' => Str::slug($lead->company)]);
-        $company->name = $lead->company;
+        $name = trim($data['company_name'] ?? '') ?: $lead->company;
+        $company = Company::firstOrNew(['slug' => Str::slug($name)]);
+        $company->name = $name;
         $company->logo_url = $company->logo_url ?: $lead->company_logo;
         $company->save();
 

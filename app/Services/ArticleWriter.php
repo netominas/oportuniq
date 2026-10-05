@@ -33,7 +33,10 @@ class ArticleWriter
     /**
      * @return array{data: array, usage: array}
      */
-    public function write(JobLead $lead): array
+    /**
+     * @param  string[]  $steps  Etapas oficiais do processo seletivo (página da vaga)
+     */
+    public function write(JobLead $lead, array $steps = []): array
     {
         $message = $this->client()->beta->messages->create(
             model: self::MODEL,
@@ -42,7 +45,7 @@ class ArticleWriter
                 ['type' => 'text', 'text' => $this->systemPrompt(), 'cacheControl' => ['type' => 'ephemeral']],
             ],
             messages: [
-                ['role' => 'user', 'content' => $this->userPrompt($lead)],
+                ['role' => 'user', 'content' => $this->userPrompt($lead, $steps)],
             ],
             outputConfig: [
                 'effort' => 'medium',
@@ -83,7 +86,7 @@ class ArticleWriter
         ];
     }
 
-    private function userPrompt(JobLead $lead): string
+    private function userPrompt(JobLead $lead, array $steps): string
     {
         $description = trim(html_entity_decode(strip_tags(str_replace(['<br>', '</p>', '</li>'], "\n", $lead->description)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 
@@ -96,6 +99,10 @@ class ArticleWriter
             'Inscrições até' => optional($lead->deadline)->format('d/m/Y') ?? 'não informado',
             'Plataforma de candidatura' => 'Gupy',
         ];
+
+        if ($steps) {
+            $facts['Etapas do processo seletivo (página oficial, em ordem)'] = implode(' → ', $steps);
+        }
 
         $lines = collect($facts)->map(fn ($v, $k) => "- $k: $v")->implode("\n");
 
@@ -131,7 +138,7 @@ HTML simples (apenas p, h2, h3, ul, ol, li, strong, em, blockquote). Não inclua
 3. <h2>O que você vai fazer</h2> com lista de responsabilidades
 4. <h2>Requisitos para a vaga</h2> com lista; separe obrigatórios de diferenciais (h3 "Obrigatórios" e "Diferenciais") quando o anúncio fizer essa distinção
 5. <h2>Benefícios</h2> com lista, só se o anúncio citar benefícios
-6. <h2>Como se candidatar</h2> com lista ordenada do passo a passo (cadastro na Gupy, candidatura, etapas citadas no anúncio)
+6. <h2>Como se candidatar</h2> com lista ordenada do passo a passo. Quando os dados trouxerem as etapas oficiais do processo seletivo, use exatamente essas etapas, na ordem, explicando em uma frase o que costuma acontecer em cada uma (ex.: o que é um teste de perfil comportamental). Sem etapas oficiais, descreva o caminho geral na Gupy e avise que a empresa não detalhou o processo
 7. <h2>Dicas para se destacar</h2> com 3 a 5 dicas específicas para este cargo
 Extensão total: entre 600 e 1.000 palavras.
 
@@ -140,10 +147,11 @@ Extensão total: entre 600 e 1.000 palavras.
 - excerpt: 1 a 2 frases que resumem a vaga (até 220 caracteres).
 - meta_title: até 60 caracteres. meta_description: entre 130 e 155 caracteres, convidando ao clique sem prometer o que a vaga não oferece.
 - job_title: o cargo limpo, com capitalização normal (sem códigos internos tipo "RHA4111", sem caixa alta).
+- company_name: o nome da empresa contratante, curto e sem slogan. O campo "Empresa" dos dados às vezes traz uma frase de marketing da página de carreiras (ex.: "Vem para a RNP!"); nesse caso extraia o nome real (ex.: "RNP"). Use esse nome em todo o texto.
 - seniority: Estágio, Júnior, Pleno, Sênior, Especialista, Coordenação, Gerência ou null.
 - category: escolha a mais adequada entre os slugs abaixo. Use "sem-experiencia" apenas se o anúncio disser que não exige experiência.
 $categories
-- salary_min / salary_max: valores mensais em reais só se o anúncio informar; caso contrário null.
+- salary_min / salary_max: salário ou bolsa mensal em reais só se o anúncio informar. Valor único vai nos dois campos. Não confunda com valores de benefícios (vale-refeição, auxílios) nem com valores por hora; nesses casos use null.
 - requirements e benefits: listas curtas (itens de até 12 palavras) com o mesmo conteúdo das seções.
 - faq: 3 a 4 perguntas que um candidato realmente faria sobre esta vaga, com respostas de 1 a 3 frases baseadas no anúncio.
 - publishable: false se a vaga não for de fato remota para quem mora no Brasil, se for banco de talentos genérico, ou se a descrição for insuficiente para um artigo útil. Explique em reject_reason; caso contrário reject_reason é null.
@@ -164,6 +172,7 @@ PROMPT;
             'meta_title' => $str,
             'meta_description' => $str,
             'job_title' => $str,
+            'company_name' => $str,
             'seniority' => $nullableStr,
             'category' => ['type' => 'string', 'enum' => Category::pluck('slug')->all()],
             'salary_min' => $nullableNum,

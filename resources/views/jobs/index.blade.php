@@ -8,6 +8,8 @@
         <p class="lead">Todas as vagas remotas que verificamos, das mais recentes para as mais antigas. Vagas encerradas ficam no fim da lista.</p>
     </header>
 
+    @include('partials.salary-filter')
+
     <x-ad position="top" />
 
     @if ($jobs->isEmpty())

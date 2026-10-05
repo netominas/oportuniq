@@ -15,6 +15,15 @@ class SeoController extends Controller
             $urls = [['loc' => url('/'), 'lastmod' => JobPost::published()->max('updated_at')]];
             $urls[] = ['loc' => route('jobs.index'), 'lastmod' => null];
 
+            if (JobPost::published()->withSalary()->count() >= 3) {
+                $urls[] = ['loc' => route('jobs.salary'), 'lastmod' => null];
+            }
+            foreach (array_keys(JobPost::SALARY_RANGES) as $range) {
+                if (JobPost::published()->withSalary($range)->count() >= 3) {
+                    $urls[] = ['loc' => route('jobs.salary', $range), 'lastmod' => null];
+                }
+            }
+
             foreach (Category::all() as $category) {
                 $urls[] = ['loc' => $category->url(), 'lastmod' => $category->updated_at];
             }

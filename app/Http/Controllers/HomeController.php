@@ -16,12 +16,16 @@ class HomeController extends Controller
             ->whereNotIn('id', $featured->modelKeys())
             ->latest('published_at')->limit(12)->get();
 
+        $withSalary = JobPost::open()->withSalary()->with(['company', 'category'])
+            ->latest('published_at')->limit(4)->get();
+
         $categories = Category::withCount(['jobPosts' => fn ($q) => $q->open()])
             ->orderBy('sort')->orderBy('name')->get();
 
         return view('home', [
             'featured' => $featured,
             'latest' => $latest,
+            'withSalary' => $withSalary,
             'categories' => $categories,
             'openCount' => JobPost::open()->count(),
             'seo' => [

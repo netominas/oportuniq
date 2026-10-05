@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 
 Route::get('/vagas', [JobPostController::class, 'index'])->name('jobs.index');
-Route::get('/vagas/{jobPost}', [JobPostController::class, 'show'])->name('jobs.show');
+Route::get('/vagas/com-salario/{range?}', [JobPostController::class, 'withSalary'])->name('jobs.salary');
+Route::get('/vagas/{jobPost}',[JobPostController::class, 'show'])->name('jobs.show');
 Route::get('/categoria/{category}', [TaxonomyController::class, 'category'])->name('categories.show');
 Route::get('/empresa/{company}', [TaxonomyController::class, 'company'])->name('companies.show');
 Route::get('/busca', SearchController::class)->name('search');

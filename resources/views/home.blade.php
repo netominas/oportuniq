@@ -46,6 +46,26 @@
         @endif
     </section>
 
+    @if ($withSalary->isNotEmpty())
+        <section class="section">
+            <div class="section-head">
+                <h2>Vagas com salário divulgado</h2>
+                <a href="{{ route('jobs.salary') }}" class="see-all">Ver todas</a>
+            </div>
+            <div class="job-list">
+                @foreach ($withSalary as $job)
+                    @include('partials.job-card')
+                @endforeach
+            </div>
+            <p class="filter-chips">
+                <span class="filter-label">Por faixa:</span>
+                @foreach (\App\Models\JobPost::SALARY_RANGES as $key => $r)
+                    <a class="chip" href="{{ route('jobs.salary', $key) }}">{{ $r['label'] }}</a>
+                @endforeach
+            </p>
+        </section>
+    @endif
+
     <section class="section">
         <div class="section-head">
             <h2>Vagas por área</h2>

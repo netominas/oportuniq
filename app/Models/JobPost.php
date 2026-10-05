@@ -90,6 +90,48 @@ class JobPost extends Model
             ->where(fn (Builder $q) => $q->whereNull('valid_through')->orWhereDate('valid_through', '>=', today()));
     }
 
+    /**
+     * Faixas do filtro de salário (mensal). A vaga entra na faixa pelo ponto médio
+     * entre o mínimo e o máximo informados.
+     */
+    public const SALARY_RANGES = [
+        'ate-3-mil' => ['label' => 'Até R$ 3.000', 'phrase' => 'até R$ 3 mil', 'min' => null, 'max' => 3000],
+        '3-a-6-mil' => ['label' => 'R$ 3.000 a R$ 6.000', 'phrase' => 'de R$ 3 mil a R$ 6 mil', 'min' => 3000, 'max' => 6000],
+        'acima-de-6-mil' => ['label' => 'Acima de R$ 6.000', 'phrase' => 'acima de R$ 6 mil', 'min' => 6000, 'max' => null],
+    ];
+
+    public function scopeWithSalary(Builder $query, ?string $range = null): Builder
+    {
+        $query->where('salary_unit', 'MONTH')
+            ->where(fn ($q) => $q->whereNotNull('salary_min')->orWhereNotNull('salary_max'));
+
+        if ($range && isset(self::SALARY_RANGES[$range])) {
+            $mid = '((COALESCE(salary_min, salary_max) + COALESCE(salary_max, salary_min)) / 2)';
+            $r = self::SALARY_RANGES[$range];
+            if ($r['min'] !== null) {
+                $query->whereRaw("$mid >= ?", [$r['min']]);
+            }
+            if ($r['max'] !== null) {
+                $query->whereRaw("$mid < ?", [$r['max']]);
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * Filtro da lista (?salario=): com-salario, sem-salario ou uma das SALARY_RANGES.
+     */
+    public function scopeSalaryFilter(Builder $query, ?string $filter): Builder
+    {
+        return match (true) {
+            $filter === 'com-salario' => $query->withSalary(),
+            $filter === 'sem-salario' => $query->whereNull('salary_min')->whereNull('salary_max'),
+            isset(self::SALARY_RANGES[$filter ?? '']) => $query->withSalary($filter),
+            default => $query,
+        };
+    }
+
     public function isOpen(): bool
     {
         return $this->closed_at === null

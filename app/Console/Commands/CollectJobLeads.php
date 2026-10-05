@@ -104,6 +104,10 @@ class CollectJobLeads extends Command
         if (empty($job['careerPageName']) || empty($job['jobUrl'])) {
             return 'sem empresa ou link';
         }
+        // Só a página de carreira da própria empresa na Gupy; links de agregadores ficam de fora
+        if (! str_ends_with((string) parse_url($job['jobUrl'], PHP_URL_HOST), '.gupy.io')) {
+            return 'link fora da Gupy';
+        }
 
         return null;
     }

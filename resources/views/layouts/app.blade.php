@@ -71,6 +71,7 @@
             </a>
             <nav class="main-nav" aria-label="Principal">
                 <a href="{{ route('jobs.index') }}">Vagas</a>
+                <a href="{{ route('jobs.salary') }}">Com salário</a>
                 <a href="{{ route('categories.show', 'tecnologia') }}">Tecnologia</a>
                 <a href="{{ route('categories.show', 'atendimento') }}">Atendimento</a>
                 <a href="{{ route('categories.show', 'sem-experiencia') }}">Sem experiência</a>

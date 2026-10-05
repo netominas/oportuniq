@@ -5,26 +5,33 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\JobPost;
+use Illuminate\Http\Request;
 
 class TaxonomyController extends Controller
 {
-    public function category(Category $category)
+    public function category(Request $request, Category $category)
     {
+        $filter = $request->query('salario');
+
         $jobs = JobPost::published()->with(['company', 'category'])
             ->where('category_id', $category->id)
+            ->salaryFilter($filter)
             ->orderByRaw('closed_at IS NULL DESC')
             ->latest('published_at')
-            ->paginate(18, pageName: 'pagina');
+            ->paginate(18, pageName: 'pagina')
+            ->withQueryString();
 
         $page = $jobs->currentPage();
 
         return view('taxonomy.category', [
             'category' => $category,
             'jobs' => $jobs,
+            'filterBase' => $category->url(),
             'seo' => [
                 'title' => $category->seoTitle().($page > 1 ? " — Página $page" : ''),
                 'description' => $category->seoDescription(),
-                'canonical' => $page > 1 ? $jobs->url($page) : $category->url(),
+                'canonical' => $page > 1 && ! $filter ? $jobs->url($page) : $category->url(),
+                'robots' => $filter ? 'noindex, follow' : null,
                 'schema' => $this->breadcrumbs([['Início', url('/')], [$category->name, $category->url()]]),
             ],
         ]);
