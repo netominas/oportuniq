@@ -29,12 +29,13 @@ class JobPostController extends Controller
 
     public function show(JobPost $jobPost)
     {
-        abort_unless(
-            $jobPost->status === 'published' && $jobPost->published_at && $jobPost->published_at->isPast(),
-            404
-        );
+        $isPublic = $jobPost->status === 'published' && $jobPost->published_at && $jobPost->published_at->isPast();
+
+        // Rascunhos só aparecem para quem está logado no painel (pré-visualização)
+        abort_unless($isPublic || auth()->check(), 404);
 
         $jobPost->load(['company', 'category']);
+        $jobPost->published_at ??= now();
         $content = $jobPost->renderContent();
 
         return view('jobs.show', [
@@ -50,6 +51,7 @@ class JobPostController extends Controller
                 'published' => $jobPost->published_at,
                 'modified' => $jobPost->updated_at,
                 'schema' => $jobPost->jsonLd(),
+                'robots' => $isPublic ? null : 'noindex, nofollow',
             ],
         ]);
     }

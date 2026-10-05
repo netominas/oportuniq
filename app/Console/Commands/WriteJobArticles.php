@@ -63,7 +63,7 @@ class WriteJobArticles extends Command
             $post = $this->publish($lead, $data);
             $lead->update(['status' => 'written', 'job_post_id' => $post->id, 'note' => null]);
 
-            $this->info("  publicada: {$post->url()}");
+            $this->info('  '.($post->status === 'published' ? 'publicada' : 'rascunho').": {$post->url()}");
             $this->line(sprintf('  tokens: %d entrada (%d do cache) / %d saída',
                 $usage['input'] + $usage['cache_read'] + $usage['cache_write'], $usage['cache_read'], $usage['output']));
         }
